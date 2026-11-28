@@ -98,11 +98,52 @@
     var top = Math.min(s.offsetTop + s.offsetHeight + 6, paper.offsetHeight - scribe.offsetHeight - 12);
     scribe.style.setProperty('--sy', top + 'px');
     if (!scroll || !chase) return;
-    var need = paper.getBoundingClientRect().top + top + scribe.offsetHeight - (window.innerHeight - 24);
-    if (need > 0) letterPage.scrollTo({ top: letterPage.scrollTop + need, behavior: 'smooth' });
+    var need = paper.getBoundingClientRect().top + top - window.innerHeight * 0.42;
+    if (need > 0) camTo(letterPage.scrollTop + need, 0.1);
   }
 
-  function stopChase() { chase = false; }
+  var camTarget = 0;
+  var camY = 0;
+  var camK = 0.1;
+  var camRaf = 0;
+  var camLast = 0;
+
+  function camStep(now) {
+    var dt = Math.min(48, now - (camLast || now));
+    camLast = now;
+    var diff = camTarget - camY;
+    if (Math.abs(diff) < 0.4) {
+      camY = camTarget;
+      letterPage.scrollTop = camY;
+      camRaf = 0;
+      camLast = 0;
+      return;
+    }
+    camY += diff * (1 - Math.pow(1 - camK, dt / 16.7));
+    letterPage.scrollTop = camY;
+    camRaf = requestAnimationFrame(camStep);
+  }
+
+  function camTo(y, k) {
+    var max = Math.max(0, letterPage.scrollHeight - letterPage.clientHeight);
+    camTarget = Math.max(0, Math.min(max, y));
+    camK = k;
+    if (!camRaf) {
+      camY = letterPage.scrollTop;
+      camRaf = requestAnimationFrame(camStep);
+    }
+  }
+
+  function camStop() {
+    cancelAnimationFrame(camRaf);
+    camRaf = 0;
+    camLast = 0;
+  }
+
+  function stopChase() {
+    chase = false;
+    camStop();
+  }
   letterPage.addEventListener('touchstart', stopChase, { passive: true });
   letterPage.addEventListener('wheel', stopChase, { passive: true });
   window.addEventListener('resize', function () { if (lastSpan) follow(lastSpan, false); });
@@ -138,6 +179,7 @@
     typeTimer = 0;
     items.forEach(function (it) { it.el.classList.add('all'); });
     paper.classList.add('done');
+    camTo(letterPage.scrollHeight, 0.06);
   }
 
   function typeLetter() {
@@ -181,6 +223,8 @@
     visited.letter = true;
     letterPage.classList.remove('opened', 'paper-in');
     paper.classList.remove('done', 'writing');
+    camStop();
+    letterPage.scrollTop = 0;
     prepLetter();
     chase = true;
     follow(items[0].cs[0], false);
@@ -195,6 +239,7 @@
     letterTimers = [];
     clearTimeout(typeTimer);
     typeTimer = 0;
+    camStop();
     paper.classList.remove('writing');
   };
 
