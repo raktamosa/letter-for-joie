@@ -85,6 +85,8 @@ transition:opacity .5s ease,transform .5s ease,visibility 0s linear .5s}
 .bouquet{position:relative;z-index:2;width:min(64vw,calc(var(--u)*37),330px);touch-action:none;will-change:transform}
 .bouquet .sway{display:block;transform-origin:50% 100%}
 .bouquet svg{width:100%;height:auto}
+.bouquet .shadow{position:absolute;z-index:-1;left:26.7%;top:95.9%;width:46.7%;height:0;pointer-events:none}
+.bouquet .shadow i{position:absolute;left:0;top:0;width:100%;aspect-ratio:7.8/1;border-radius:50%;background:rgba(150,108,82,.5);filter:blur(2px);transform:translate3d(0,-50%,0)}
 .bouquet.lift{transform:translate3d(0,-26vh,0) scale(1.08);opacity:0;transition:transform .7s ease,opacity .6s ease;pointer-events:none}
 .hint{position:absolute;z-index:2;right:4%;bottom:14%;display:flex;align-items:flex-end;gap:2px;color:var(--maroon)}
 .hint svg{width:clamp(44px,12vw,70px);height:auto;margin-bottom:22px;margin-right:-6px}
@@ -263,8 +265,10 @@ body.sending .vol{opacity:0;visibility:hidden;pointer-events:none}
 .music.playing span:nth-child(3){animation-delay:.5s}
 @keyframes bar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 
-.page.active .bouquet .sway{animation:sway 4.2s ease-in-out infinite}
+.page.active .bouquet .sway{animation:bouquetSway 3s ease-in-out infinite}
 .page.active .bouquet svg{animation:rise 1.1s cubic-bezier(.2,.8,.2,1) both}
+.page.active .bouquet .shadow{animation:shadowIn .9s ease .4s both}
+.page.active .bouquet .shadow i{animation:shadowSway 3s ease-in-out infinite}
 .page.active .float{animation:floaty 5s ease-in-out infinite}
 .page.active .float.h2,.page.active .float.s2{animation-delay:-1.6s}
 .page.active .float.h3,.page.active .float.s3{animation-delay:-3.1s}
@@ -276,13 +280,17 @@ body.sending .vol{opacity:0;visibility:hidden;pointer-events:none}
 .page.active .next-btn.show svg{animation:beat 1.5s ease-in-out infinite}
 .page.active .swipe-hint{animation:nudge 1.8s ease-in-out infinite}
 @keyframes sway{0%,100%{transform:rotate(-2deg) translate3d(0,0,0)}50%{transform:rotate(2deg) translate3d(0,-4px,0)}}
+@keyframes bouquetSway{0%,100%{transform:rotate(-6deg) translate3d(-4px,0,0) scale(1)}25%{transform:rotate(0deg) translate3d(0,-9px,0) scale(1.03,.98)}50%{transform:rotate(6deg) translate3d(4px,0,0) scale(1)}75%{transform:rotate(0deg) translate3d(0,-9px,0) scale(1.03,.98)}}
+@keyframes shadowSway{0%,100%{transform:translate3d(-14%,-50%,0) scale(1.18,1);opacity:.95}25%,75%{transform:translate3d(0,-50%,0) scale(.86,.88);opacity:.5}50%{transform:translate3d(14%,-50%,0) scale(1.18,1);opacity:.95}}
+@keyframes shadowIn{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translate3d(0,70px,0) scale(.82)}}
 @keyframes floaty{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-8px,0)}}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 @keyframes nudge{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(6px,0,0)}}
 
 .lite .page.active .float,.lite .page.active .hint,.lite .page.active .menu-item svg{animation:none}
-.lite .page.active .bouquet .sway{animation-duration:6s}
+.lite .page.active .bouquet .sway,.lite .page.active .bouquet .shadow i{animation-duration:4.5s}
+.lite .bouquet .shadow i{filter:none}
 .lite .c.extra{display:none}
 
 @media (orientation:landscape) and (min-width:700px){
@@ -346,7 +354,7 @@ body.sending .vol{opacity:0;visibility:hidden;pointer-events:none}
 
 @media (prefers-reduced-motion:reduce){
 .page,.page.active{transition-duration:.01s}
-.page.active .float,.page.active .hint,.page.active .menu-item svg,.page.active .bouquet .sway{animation:none}
+.page.active .float,.page.active .hint,.page.active .menu-item svg,.page.active .bouquet .sway,.page.active .bouquet .shadow i{animation:none}
 }
 @media (prefers-reduced-motion:reduce){
 .scribe *{animation:none!important}
