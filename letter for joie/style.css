@@ -138,10 +138,25 @@ transition:opacity .5s ease,transform .5s ease,visibility 0s linear .5s}
 #p-letter.paper-in .paper{opacity:1;transform:rotate(1.2deg)}
 .paper h3{font-size:clamp(30px,min(9.4vw,calc(var(--u)*5.6)),46px);line-height:1.1;margin-bottom:clamp(6px,calc(var(--u)*1.4),12px)}
 .letter-body p{font-style:italic;font-weight:500;font-size:clamp(14px,min(4.1vw,calc(var(--u)*2.6)),19px);line-height:1.55;margin-bottom:.8em;color:var(--ink)}
-.typ .r{visibility:hidden}
+.typ .gl{visibility:hidden}
+.typ .gl.on{visibility:visible;animation:ink .2s ease-out}
+.typ.all .gl{visibility:visible;animation:none}
+@keyframes ink{from{clip-path:inset(-30% 100% -30% -30%);opacity:.5}to{clip-path:inset(-30% -30% -30% -30%);opacity:1}}
 .sign{text-align:right;font-size:clamp(24px,min(7vw,calc(var(--u)*4.2)),34px);margin-top:4px}
 .paper .heart-btn{position:relative;margin:clamp(10px,calc(var(--u)*1.8),16px) 0 0 auto;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s}
 .paper.done .heart-btn{opacity:1;visibility:visible;transition:opacity .5s ease,visibility 0s}
+.scribe{position:absolute;right:clamp(14px,4vw,20px);top:0;width:clamp(78px,24vw,100px);pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(0,var(--sy,0px),0);transition:opacity .5s ease,visibility 0s linear .5s,transform .5s ease}
+.scribe svg{width:100%;height:auto;overflow:visible}
+#p-letter.paper-in .paper:not(.done) .scribe{opacity:1;visibility:visible;transition:opacity .5s ease .3s,visibility 0s,transform .5s ease}
+.scribe .mh{animation:spin 1.4s linear infinite}
+.scribe .hh{animation:spin 16.8s linear infinite}
+.scribe .fore{animation:pen .85s ease-in-out infinite}
+.scribe .nod{animation:nod 2.4s ease-in-out infinite alternate}
+.scribe .mh,.scribe .hh,.scribe .fore,.scribe .nod{animation-play-state:paused}
+.paper.writing .scribe .mh,.paper.writing .scribe .hh,.paper.writing .scribe .fore,.paper.writing .scribe .nod{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pen{0%{transform:translate(0,0)}12%{transform:translate(.8px,-.7px)}24%{transform:translate(1.6px,.2px)}36%{transform:translate(2.4px,-.6px)}48%{transform:translate(3.2px,.2px)}60%{transform:translate(4px,-.5px)}72%{transform:translate(4.2px,-2px)}86%{transform:translate(.4px,-2px)}100%{transform:translate(0,0)}}
+@keyframes nod{from{transform:rotate(-1deg)}to{transform:rotate(7deg)}}
 
 #p-camera{overflow:hidden}
 .swipe-hint{align-self:flex-end;margin-right:6%;font-size:clamp(20px,5.4vw,26px);margin-top:4px}
@@ -332,4 +347,8 @@ body.sending .vol{opacity:0;visibility:hidden;pointer-events:none}
 @media (prefers-reduced-motion:reduce){
 .page,.page.active{transition-duration:.01s}
 .page.active .float,.page.active .hint,.page.active .menu-item svg,.page.active .bouquet .sway{animation:none}
+}
+@media (prefers-reduced-motion:reduce){
+.scribe *{animation:none!important}
+.typ .gl.on{animation:none}
 }

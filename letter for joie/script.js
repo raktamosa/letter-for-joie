@@ -89,34 +89,62 @@
   var letterTimers = [];
   var typeTimer = 0;
   var items = [];
+  var scribe = $('.scribe', paper);
+  var lastSpan = null;
+  var chase = true;
+
+  function follow(s, scroll) {
+    lastSpan = s;
+    var top = Math.min(s.offsetTop + s.offsetHeight + 6, paper.offsetHeight - scribe.offsetHeight - 12);
+    scribe.style.setProperty('--sy', top + 'px');
+    if (!scroll || !chase) return;
+    var need = paper.getBoundingClientRect().top + top + scribe.offsetHeight - (window.innerHeight - 24);
+    if (need > 0) letterPage.scrollTo({ top: letterPage.scrollTop + need, behavior: 'smooth' });
+  }
+
+  function stopChase() { chase = false; }
+  letterPage.addEventListener('touchstart', stopChase, { passive: true });
+  letterPage.addEventListener('wheel', stopChase, { passive: true });
+  window.addEventListener('resize', function () { if (lastSpan) follow(lastSpan, false); });
 
   function prepLetter() {
     items = $$('.typ', letterPage).map(function (el) {
       if (!el.dataset.full) el.dataset.full = el.textContent.replace(/\s+/g, ' ').trim();
       var full = el.dataset.full;
-      el.innerHTML = '<span class="t"></span><span class="r"></span>';
-      var t = el.firstChild;
-      var r = el.lastChild;
-      r.textContent = full;
-      return { full: full, t: t, r: r };
+      var frag = document.createDocumentFragment();
+      var cs = [];
+      for (var k = 0; k < full.length; k++) {
+        var ch = full.charAt(k);
+        if (ch === ' ') {
+          frag.appendChild(document.createTextNode(' '));
+          cs.push(null);
+        } else {
+          var s = document.createElement('span');
+          s.className = 'gl';
+          s.textContent = ch;
+          frag.appendChild(s);
+          cs.push(s);
+        }
+      }
+      el.classList.remove('all');
+      el.textContent = '';
+      el.appendChild(frag);
+      return { el: el, full: full, cs: cs };
     });
   }
 
   function finishLetter() {
     clearTimeout(typeTimer);
     typeTimer = 0;
-    items.forEach(function (it) {
-      it.t.textContent = it.full;
-      it.r.textContent = '';
-    });
+    items.forEach(function (it) { it.el.classList.add('all'); });
     paper.classList.add('done');
   }
 
   function typeLetter() {
     var i = 0;
     var pos = 0;
-    var step = lite ? 3 : 1;
-    var delay = lite ? 46 : 32;
+    var step = lite ? 2 : 1;
+    paper.classList.add('writing');
     function tick() {
       if (i >= items.length) {
         paper.classList.add('done');
@@ -124,17 +152,22 @@
         return;
       }
       var it = items[i];
-      pos = Math.min(it.full.length, pos + step);
-      it.t.textContent = it.full.slice(0, pos);
-      it.r.textContent = it.full.slice(pos);
+      var end = Math.min(it.full.length, pos + step);
+      while (pos < end) {
+        var sp = it.cs[pos];
+        if (sp) {
+          sp.classList.add('on');
+          if (pos === 0 || it.full.charAt(pos - 1) === ' ') follow(sp, true);
+        }
+        pos++;
+      }
       if (pos >= it.full.length) {
         i++;
         pos = 0;
-        typeTimer = setTimeout(tick, i < items.length ? 380 : 0);
+        typeTimer = setTimeout(tick, 34 * step);
         return;
       }
-      var ch = it.full.charAt(pos - 1);
-      typeTimer = setTimeout(tick, /[.,!?:]/.test(ch) ? delay * 6 : delay);
+      typeTimer = setTimeout(tick, 34 * step * (0.85 + Math.random() * 0.3));
     }
     tick();
   }
@@ -147,8 +180,10 @@
   enter.letter = function () {
     visited.letter = true;
     letterPage.classList.remove('opened', 'paper-in');
-    paper.classList.remove('done');
+    paper.classList.remove('done', 'writing');
     prepLetter();
+    chase = true;
+    follow(items[0].cs[0], false);
     letterTimers = [
       setTimeout(function () { letterPage.classList.add('opened'); }, 700),
       setTimeout(function () { letterPage.classList.add('paper-in'); }, 1500),
@@ -160,6 +195,7 @@
     letterTimers = [];
     clearTimeout(typeTimer);
     typeTimer = 0;
+    paper.classList.remove('writing');
   };
 
   var deck = $('#deck');
@@ -265,6 +301,31 @@
   var wishBack = $('#wishBack');
   var wishTimer = 0;
   var wishEndTimer = 0;
+  var wishScrollTimer = 0;
+  var glideRaf = 0;
+
+  function stopGlide() {
+    cancelAnimationFrame(glideRaf);
+    glideRaf = 0;
+  }
+
+  function glide(el, ms) {
+    stopGlide();
+    var from = el.scrollTop;
+    var dist = el.scrollHeight - el.clientHeight - from;
+    if (dist < 4) return;
+    var t0 = performance.now();
+    function frame(now) {
+      var p = Math.min(1, (now - t0) / ms);
+      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      el.scrollTop = from + dist * e;
+      glideRaf = p < 1 ? requestAnimationFrame(frame) : 0;
+    }
+    glideRaf = requestAnimationFrame(frame);
+  }
+
+  pages.wishes.addEventListener('touchstart', stopGlide, { passive: true });
+  pages.wishes.addEventListener('wheel', stopGlide, { passive: true });
   enter.wishes = function () {
     visited.wishes = true;
     wishes.classList.remove('open');
@@ -272,9 +333,15 @@
     clearTimeout(wishTimer);
     clearTimeout(wishEndTimer);
     wishTimer = setTimeout(function () { wishes.classList.add('open'); }, 700);
+    pages.wishes.scrollTop = 0;
+    stopGlide();
+    clearTimeout(wishScrollTimer);
+    wishScrollTimer = setTimeout(function () { glide(pages.wishes, 2400); }, 3750);
     wishEndTimer = setTimeout(function () { wishBack.classList.add('show'); }, 700 + 3 * 1100 + 900 + 900 + 300);
   };
   leave.wishes = function () {
+    clearTimeout(wishScrollTimer);
+    stopGlide();
     clearTimeout(wishTimer);
     clearTimeout(wishEndTimer);
     wishes.classList.remove('open');
@@ -355,43 +422,58 @@
     cornerEls.forEach(function (c) {
       blocks.push({ r: shrink(c.getBoundingClientRect(), 0.5), m: 2 });
     });
-    function free(px, py) {
-      return !blocks.some(function (b) { return hits(px, py, w, h, b.r, b.m); });
+    function free(px, py, pw, ph) {
+      return !blocks.some(function (b) { return hits(px, py, pw, ph, b.r, b.m); });
     }
-    var minX = m;
-    var maxX = Math.max(m, W - w - m);
-    var minY = m;
-    var maxY = Math.max(m, H - h - m);
+    var ks = [1, 0.84, 0.7];
     var x = cur.x;
     var y = cur.y;
+    var kk = 1;
     var ok = false;
-    var tries = 0;
-    while (tries < 60 && !ok) {
-      x = minX + Math.random() * (maxX - minX);
-      y = minY + Math.random() * (maxY - minY);
-      tries++;
-      ok = Math.hypot(x - cur.x, y - cur.y) >= 150 && free(x, y);
+    var q;
+    for (q = 0; q < ks.length && !ok; q++) {
+      var pw = w * ks[q];
+      var ph = h * ks[q];
+      var loX = m;
+      var hiX = Math.max(m, W - pw - m);
+      var loY = m;
+      var hiY = Math.max(m, H - ph - m);
+      for (var tries = 0; tries < 60 && !ok; tries++) {
+        var rx = loX + Math.random() * (hiX - loX);
+        var ry = loY + Math.random() * (hiY - loY);
+        if (Math.hypot(rx - cur.x, ry - cur.y) >= 150 && free(rx, ry, pw, ph)) {
+          x = rx;
+          y = ry;
+          kk = ks[q];
+          ok = true;
+        }
+      }
     }
     if (!ok) {
-      var mins = [100, 50, 20];
+      var mins = [120, 80, 40, 20];
       for (var t = 0; t < mins.length && !ok; t++) {
-        var spots = [];
-        for (var gx = minX; gx <= maxX; gx += 12) {
-          for (var gy = minY; gy <= maxY; gy += 12) {
-            if (Math.hypot(gx - cur.x, gy - cur.y) >= mins[t] && free(gx, gy)) spots.push([gx, gy]);
+        for (q = 0; q < ks.length && !ok; q++) {
+          var gw = w * ks[q];
+          var gh = h * ks[q];
+          var spots = [];
+          for (var gx = m; gx <= Math.max(m, W - gw - m); gx += 12) {
+            for (var gy = m; gy <= Math.max(m, H - gh - m); gy += 12) {
+              if (Math.hypot(gx - cur.x, gy - cur.y) >= mins[t] && free(gx, gy, gw, gh)) spots.push([gx, gy]);
+            }
           }
-        }
-        if (spots.length) {
-          var pick = spots[Math.floor(Math.random() * spots.length)];
-          x = pick[0];
-          y = pick[1];
-          ok = true;
+          if (spots.length) {
+            var pick = spots[Math.floor(Math.random() * spots.length)];
+            x = pick[0];
+            y = pick[1];
+            kk = ks[q];
+            ok = true;
+          }
         }
       }
       if (!ok) return;
     }
     cur = { x: x, y: y };
-    no.style.transform = 'translate3d(' + (x - base.left) + 'px,' + (y - base.top) + 'px,0)';
+    no.style.transform = 'translate3d(' + (x - base.left - w * (1 - kk) / 2) + 'px,' + (y - base.top - h * (1 - kk) / 2) + 'px,0) scale(' + kk + ')';
   }
 
   no.addEventListener('pointerenter', flee);
