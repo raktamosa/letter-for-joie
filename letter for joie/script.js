@@ -409,7 +409,7 @@
   var cur = null;
   var lastFlee = 0;
   var sent = false;
-  var TARGET = 'https://t.me/udeputi';
+  var TARGET = 'https://t.me/Prtamaxturbo';
 
   function resetNo() {
     no.style.transform = '';
