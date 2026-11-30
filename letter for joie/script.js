@@ -556,7 +556,7 @@
     flSky.appendChild(frag);
   }
 
-  var APP = 'tg://resolve?domain=udeputi';
+  var APP = 'tg://resolve?domain=Prtamaxturbo';
   var opened = false;
 
   var desktop = !/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) && window.matchMedia && matchMedia('(pointer:fine)').matches;
